@@ -19,7 +19,7 @@ SSDs wear out from writing. DiskSentry watches which programs write how much to 
 | Page | What you get |
 |---|---|
 | **Disks** | Every disk with health left, uncorrected errors, data written over its life, temperature, power-on time, Windows' own verdict, and a Good / Caution / Bad rating with the reasons. All SMART values (or the NVMe health log) with what each one means. Short and long SMART self-tests. |
-| **What writes** | Live: which programs read and write right now, per second and in total (optionally per file). History: written per program for today, 7 days, 30 days or 12 months, per disk, with what each known program writes and what you can do about it. CSV export. |
+| **What writes** | Live: which programs read and write right now, per second and in total (optionally per file). History: written per program for today, 7 days, 30 days or 12 months, per disk, with what each known program writes and what you can do about it. Windows' own "System" writes can be hidden. CSV export. |
 | **Wear** | Health over time with a forecast line, the recent write rate, an estimate of how long the SSD lasts, and a chart of data written per day. |
 | **Reduce writes** | Honest suggestions: the busiest programs with tips, Fast Startup, hibernation, page file (and why *not* to turn it off), TEMP folder on a hard disk, search indexing, browser caches, Delivery Optimization, restore points. Fixes DiskSentry can do are one click and can be undone. |
 | **Check & repair** | chkdsk check (read-only) and repair (the Windows drive is repaired at the next restart), TRIM for SSDs, defragment / analyze for hard disks, and a read-only surface scan that finds slow and unreadable blocks. |

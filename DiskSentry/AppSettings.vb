@@ -19,6 +19,7 @@ Namespace DiskSentry
         Public Property AlertHealthDrop As Boolean = True    ' health % went down, or the disk became Caution/Bad
         Public Property AlertTemperature As Integer = 0      ' °C, 0 = off
         Public Property KeepHistoryDays As Integer = 400
+        Public Property HideSystem As Boolean = True        ' leave Windows' own "System" writes out of "What writes"
         Public Property WritersRange As Integer = 1          ' 0 live, 1 today, 2 7 days, 3 30 days, 4 12 months
         Public Property RatedTbw As New Dictionary(Of String, Double)   ' disk key -> rated TBW in TB (entered by the user)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- "What writes" has a "Hide System" box (on by default): Windows' own writes are left out of the list and the totals, so the programs you can do something about stand out. Untick it to see System again; it is still recorded.
+
 ## 1.1.0
 
 - Disk health, wear, errors, data written and temperature are now read straight from the drives (NVMe health log and SATA SMART), so they show without smartctl - for example the health of Samsung SATA SSDs, which Windows doesn't report.

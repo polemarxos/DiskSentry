@@ -18,6 +18,7 @@ Namespace DiskSentry
         Private ReadOnly _disk As New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = Ui.Dpx(170), .Margin = Ui.DpxPad(0, 4, 8, 0)}
         Private ReadOnly _filter As New TextBox With {.Width = Ui.Dpx(160), .Margin = Ui.DpxPad(0, 5, 8, 0), .PlaceholderText = "Filter programs"}
         Private ReadOnly _files As New CheckBox With {.Text = "Show files", .AutoSize = True, .Margin = Ui.DpxPad(0, 8, 12, 0)}
+        Private ReadOnly _hideSys As New CheckBox With {.Text = "Hide System", .AutoSize = True, .Margin = Ui.DpxPad(0, 8, 12, 0)}
         Private ReadOnly _info As Label
         Private ReadOnly _list As BufferedListView
         Private ReadOnly _detail As FlowLayoutPanel
@@ -47,7 +48,7 @@ Namespace DiskSentry
             Dim bCsv = Ui.Btn("Export CSV...", ButtonKind.Neutral)
             Dim fl = Ui.Lbl("Filter", Ui.FontBody)
             fl.Margin = Ui.DpxPad(4, 8, 6, 0)
-            bar.Controls.AddRange({_range, _disk, fl, _filter, _files, bCsv})
+            bar.Controls.AddRange({_range, _disk, fl, _filter, _hideSys, _files, bCsv})
             AddHandler _range.SelectedIndexChanged, Sub()
                                                         _state.Settings.WritersRange = _range.SelectedIndex
                                                         _state.Settings.Save()
@@ -61,6 +62,12 @@ Namespace DiskSentry
                                                    End Sub
             AddHandler _filter.TextChanged, Sub() Reload()
             AddHandler _files.CheckedChanged, Sub() Reload()
+            _hideSys.Checked = _state.Settings.HideSystem
+            AddHandler _hideSys.CheckedChanged, Sub()
+                                                    _state.Settings.HideSystem = _hideSys.Checked
+                                                    _state.Settings.Save()
+                                                    Reload()
+                                                End Sub
             AddHandler bCsv.Click, Sub() ExportCsv()
 
             Dim infoBar As New Panel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(28), .Padding = Ui.DpxPad(16, 4, 16, 0), .Tag = "card"}
@@ -141,6 +148,11 @@ Namespace DiskSentry
             End Get
         End Property
 
+        ' Windows' own writes (file system, page file, cache flushes DiskSentry couldn't credit to a program)
+        Private Function IsHidden(app As String) As Boolean
+            Return _hideSys.Checked AndAlso (app = "System" OrElse app = "System Idle")
+        End Function
+
         Private Sub SetColumns(names As String())
             For i As Integer = 0 To Math.Min(names.Length, _list.Columns.Count) - 1
                 If _list.Columns(i).Text <> names(i) Then _list.Columns(i).Text = names(i)
@@ -159,6 +171,7 @@ Namespace DiskSentry
                                               {"Program", "Write rate", "Read rate", "Written", "Read", "Files"}))
                 Dim snap = _state.Live.Snapshot(DateTime.UtcNow.Ticks, Not _files.Checked, f)
                 For Each r In snap
+                    If IsHidden(r.Process) Then Continue For
                     rows.Add(New Row With {.App = r.Process, .Path = _state.Monitor.Programs.PathOf(r.Pid), .Written = r.TotalWrite,
                         .Cells = {r.Process, Fmt.Rate(r.WritePerSec), Fmt.Rate(r.ReadPerSec), Fmt.Bytes(r.TotalWrite), Fmt.Bytes(r.TotalRead), If(_files.Checked, r.File, r.FileCount.ToString(CultureInfo.InvariantCulture))},
                         .Keys = {r.Process, r.WritePerSec, r.ReadPerSec, r.TotalWrite, r.TotalRead, If(_files.Checked, CObj(r.File), CObj(r.FileCount))}})
@@ -176,7 +189,7 @@ Namespace DiskSentry
                 Dim days = _state.LastDays(n)
                 _lastHistoryLoad = DateTime.Now
                 Dim withData = AppState.DaysWithData(days)
-                Dim totals = WriteHistoryStore.Totals(days, DiskFilter)
+                Dim totals = WriteHistoryStore.Totals(days, DiskFilter).Where(Function(t) Not IsHidden(t.App)).ToList()
                 Dim sum As Long = totals.Sum(Function(t) t.Written)
                 For Each t In totals
                     If f <> "" AndAlso t.App.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0 Then Continue For
@@ -189,7 +202,7 @@ Namespace DiskSentry
                 Next
                 _info.Text = If(withData = 0, "Nothing recorded in this period yet. DiskSentry records while it runs - keep it in the tray (Settings) to build up the history.",
                                 Fmt.Bytes(sum) & " written in total on " & withData & " recorded day(s)" & If(DiskFilter >= 0, " to " & _state.DiskName(DiskFilter), "") & ". " &
-                                If(_state.Monitor.IsRunning, "Recording now.", "Not recording right now."))
+                                If(_state.Monitor.IsRunning, "Recording now.", "Not recording right now.") & If(_hideSys.Checked, " System (Windows' own writes) is hidden.", ""))
             End If
             _rows = rows
             Render()
