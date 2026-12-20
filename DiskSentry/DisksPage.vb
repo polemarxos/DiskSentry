@@ -43,7 +43,7 @@ Namespace DiskSentry
             AddHandler _longBtn.Click, Async Sub() Await SelfTestAsync(True)
             AddHandler _tbwBtn.Click, Sub() AskRatedTbw()
 
-            _list = Ui.List("Disk|190", "Model|240", "Type|110", "Size|80", "Health|80", "Temp.|60", "Written|90", "Status|200")
+            _list = Ui.List("Disk|150", "Model|230", "Type|100", "Size|80", "Health|70", "Errors|60", "Temp.|60", "Written|90", "Status|200")
             AddHandler _list.SelectedIndexChanged, Sub() ShowDetail()
             _detail = Ui.Stack()
             AddHandler _detail.Resize, Sub() Ui.FitStack(_detail)
@@ -73,9 +73,11 @@ Namespace DiskSentry
         Private Sub UpdateButtons()
             Dim has As Boolean = SmartTool.Find() <> ""
             _smartBtn.Visible = Not has
-            _shortBtn.Enabled = has AndAlso Not _busy
-            _longBtn.Enabled = has AndAlso Not _busy
-            _info.Text = If(has, "Full SMART via smartctl", "Showing what Windows reports. smartctl reads much more (free, from smartmontools).")
+            _shortBtn.Visible = has
+            _longBtn.Visible = has
+            _shortBtn.Enabled = Not _busy
+            _longBtn.Enabled = Not _busy
+            _info.Text = If(has, "Full SMART via smartctl", "Health is read straight from the drives. smartctl (free) adds exact units for every maker and the self-tests.")
         End Sub
 
         Public Async Function RefreshAsync() As Task
@@ -102,6 +104,8 @@ Namespace DiskSentry
                 it.SubItems.Add(d.KindText)
                 it.SubItems.Add(Fmt.Bytes(d.SizeBytes))
                 it.SubItems.Add(If(d.HealthPercent >= 0, d.HealthPercent & " %", "-"))
+                Dim er = it.SubItems.Add(If(d.ErrorCount >= 0, d.ErrorCount.ToString("N0", CultureInfo.InvariantCulture), "-"))
+                If d.ErrorCount > 0 Then er.ForeColor = UiTheme.Red
                 it.SubItems.Add(If(d.TemperatureC > 0, d.TemperatureC & " °C", "-"))
                 it.SubItems.Add(If(d.WrittenBytes >= 0, Fmt.DecimalTb(d.WrittenBytes), "-"))
                 Dim st = it.SubItems.Add(Fmt.LevelText(d.Level) & If(d.Problems.Count > 0, " - " & d.Problems.Count & " issue(s)", ""))
@@ -112,8 +116,21 @@ Namespace DiskSentry
             Next
             If _list.SelectedItems.Count = 0 AndAlso _list.Items.Count > 0 Then _list.Items(0).Selected = True
             _list.EndUpdate()
+            FitList()
             ShowDetail()
             UpdateButtons()
+        End Sub
+
+        ''' <summary>The list takes only the height its rows need; the details get the rest.</summary>
+        Private Sub FitList()
+            Dim split = TryCast(_list.Parent?.Parent, SplitContainer)
+            If split Is Nothing OrElse _list.Items.Count = 0 Then Return
+            Dim rowH As Integer = _list.GetItemRect(0).Height
+            Dim want As Integer = Ui.Dpx(34) + rowH * _list.Items.Count + Ui.Dpx(8)
+            Try
+                split.SplitterDistance = Math.Max(Ui.Dpx(100), Math.Min(want, split.Height \ 2))
+            Catch
+            End Try
         End Sub
 
         Private Shared Function DiskName(d As DiskInfo) As String
@@ -154,6 +171,8 @@ Namespace DiskSentry
                 ("Powered on", Fmt.Hours(d.PowerOnHours)),
                 ("Power cycles", If(d.PowerCycles >= 0, d.PowerCycles.ToString("N0", CultureInfo.InvariantCulture), "-")),
                 ("Unsafe shutdowns", If(d.UnsafeShutdowns >= 0, d.UnsafeShutdowns.ToString("N0", CultureInfo.InvariantCulture), "-")),
+                ("Errors (uncorrected)", If(d.ErrorCount >= 0, d.ErrorCount.ToString("N0", CultureInfo.InvariantCulture) & If(d.ErrorCount = 0, " (none)", ""), "-")),
+                ("Data read from", If(d.SmartSource = "", "Windows", If(d.SmartSource = "smartctl", "smartctl", "the drive itself (SMART)"))),
                 ("Serial number", If(d.Serial <> "", d.Serial, "-")),
                 ("Firmware", If(d.Firmware <> "", d.Firmware, "-")),
                 ("Drives", If(d.Volumes.Count > 0, String.Join(" ", d.Volumes), "-")),

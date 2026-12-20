@@ -18,7 +18,7 @@ SSDs wear out from writing. DiskSentry watches which programs write how much to 
 
 | Page | What you get |
 |---|---|
-| **Disks** | Every disk with health left, data written over its life, temperature, power-on time, Windows' own verdict, and a Good / Caution / Bad rating with the reasons. All SMART values (or the NVMe health log) with what each one means. Short and long SMART self-tests. |
+| **Disks** | Every disk with health left, uncorrected errors, data written over its life, temperature, power-on time, Windows' own verdict, and a Good / Caution / Bad rating with the reasons. All SMART values (or the NVMe health log) with what each one means. Short and long SMART self-tests. |
 | **What writes** | Live: which programs read and write right now, per second and in total (optionally per file). History: written per program for today, 7 days, 30 days or 12 months, per disk, with what each known program writes and what you can do about it. CSV export. |
 | **Wear** | Health over time with a forecast line, the recent write rate, an estimate of how long the SSD lasts, and a chart of data written per day. |
 | **Reduce writes** | Honest suggestions: the busiest programs with tips, Fast Startup, hibernation, page file (and why *not* to turn it off), TEMP folder on a hard disk, search indexing, browser caches, Delivery Optimization, restore points. Fixes DiskSentry can do are one click and can be undone. |
@@ -33,9 +33,13 @@ DiskSentry uses the Windows kernel trace (ETW) - the same source as Resource Mon
 
 It records while it runs. To build up a history, let it start with Windows and stay in the tray (Settings). The history is a few small files per day.
 
-## smartctl
+## Where the health data comes from
 
-Windows only reports a few health counters. For the full SMART data DiskSentry uses **smartctl** from [smartmontools](https://www.smartmontools.org/) (free, open source, GPL). Click **Get full SMART** and DiskSentry downloads the newest release from the official smartmontools GitHub page into a `tools` folder next to `DiskSentry.exe`, checks the download, and unpacks it with 7-Zip if you have it (otherwise the official installer runs silently into that folder).
+DiskSentry reads the health data straight from each drive: the NVMe health log for NVMe SSDs and the SMART attributes (with thresholds) for SATA SSDs and hard disks. So wear, errors, data written and temperature show even for drives Windows says little about, like Samsung SATA SSDs.
+
+## smartctl (optional)
+
+smartctl adds the exact units and names every maker uses, the self-test log and the short/long self-tests. DiskSentry uses **smartctl** from [smartmontools](https://www.smartmontools.org/) (free, open source, GPL). Click **Get full SMART** and DiskSentry downloads the newest release from the official smartmontools GitHub page into a `tools` folder next to `DiskSentry.exe`, checks the download, and unpacks it with 7-Zip if you have it (otherwise the official installer runs silently into that folder).
 
 ## Download
 

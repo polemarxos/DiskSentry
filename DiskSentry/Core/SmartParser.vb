@@ -72,6 +72,7 @@ Namespace DiskSentry
                 ReadSelfTests(root, disk)
 
                 disk.SmartAvailable = gotData
+                If gotData Then disk.SmartSource = "smartctl"
                 If Not gotData Then disk.SmartError = If(msgs <> "", msgs, "The disk did not report SMART data.")
                 Return gotData
             End Using

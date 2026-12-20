@@ -151,23 +151,43 @@ Namespace DiskSentry
         Public Async Function EnrichAsync(disks As List(Of DiskInfo), ct As CancellationToken) As Task
             Dim haveTool As Boolean = SmartTool.Find() <> ""
             For Each d In disks
+                ' 1. straight from the drive (NVMe health log / ATA SMART), no extra tool needed
+                Dim winWear As Integer = d.PercentUsed
+                Dim disk As DiskInfo = d
+                Dim direct As Boolean = Await Task.Run(Function() DirectSmart.Read(disk))
+                ' 2. smartctl, when there: knows each model's units and names, and the self-test log
                 If haveTool Then
+                    Dim keepAttrs = d.Attributes.ToList()
+                    Dim keepW = d.WrittenBytes, keepR = d.ReadBytes, keepPu = d.PercentUsed
+                    Dim model = d.Model
                     Try
-                        ' smartctl's own numbers replace Windows' where it has them (keep Windows' model name and volumes)
-                        Dim json = Await SmartTool.ReadAsync(d.Number, DeviceTypeFor(d), ct)
-                        Dim model = d.Model
-                        Dim ok = SmartParser.Apply(json, d)
+                        d.Attributes.Clear()
+                        d.WrittenBytes = -1 : d.ReadBytes = -1
+                        If Not d.IsNvme Then d.PercentUsed = winWear
+                        Dim ok = SmartParser.Apply(Await SmartTool.ReadAsync(d.Number, DeviceTypeFor(d), ct), d)
                         If Not ok AndAlso d.Bus = "NVMe" Then ok = SmartParser.Apply(Await SmartTool.ReadAsync(d.Number, "nvme", ct), d)
                         If Not ok AndAlso d.Bus = "USB" Then ok = SmartParser.Apply(Await SmartTool.ReadAsync(d.Number, "", ct), d)
-                        If model <> "" Then d.Model = model
+                        If Not ok Then
+                            d.Attributes = keepAttrs
+                            d.WrittenBytes = keepW : d.ReadBytes = keepR : d.PercentUsed = keepPu
+                            If direct Then
+                                d.SmartAvailable = True
+                                d.SmartSource = "drive (direct)"
+                            End If
+                        End If
                     Catch ex As OperationCanceledException
                         Throw
                     Catch ex As Exception
+                        d.Attributes = keepAttrs
+                        d.WrittenBytes = keepW : d.ReadBytes = keepR : d.PercentUsed = keepPu
                         d.SmartError = ex.Message
                         Log.Write("smartctl failed for disk " & d.Number, ex)
                     End Try
+                    If model <> "" Then d.Model = model
                 End If
                 HealthRules.Evaluate(d)
+                Log.Write("Disk " & d.Number & " " & d.Model & ": source " & If(d.SmartSource = "", "Windows", d.SmartSource) & ", health " & d.HealthPercent &
+                          ", errors " & d.ErrorCount & ", written " & Fmt.DecimalTb(d.WrittenBytes) & ", attributes " & d.Attributes.Count)
             Next
         End Function
 

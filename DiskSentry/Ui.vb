@@ -123,8 +123,24 @@ Namespace DiskSentry
 
         ''' <summary>A vertical, scrolling stack of controls (the detail panes).</summary>
         Public Function Stack() As FlowLayoutPanel
-            Return New FlowLayoutPanel With {.Dock = DockStyle.Fill, .FlowDirection = FlowDirection.TopDown, .WrapContents = False,
-                                             .AutoScroll = True, .Padding = Ui.DpxPad(18, 14, 18, 18), .Tag = "card"}
+            Dim p As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .FlowDirection = FlowDirection.TopDown, .WrapContents = False,
+                                               .AutoScroll = True, .Padding = Ui.DpxPad(18, 14, 18, 18), .Tag = "card"}
+            ' a scrolling FlowLayoutPanel ignores its bottom padding, so the last line could not be scrolled into view:
+            ' keep an empty spacer as the last control
+            AddHandler p.ControlAdded, Sub(s, e)
+                                           If e.Control.Name = "endgap" Then Return
+                                           Dim gap As Control = Nothing
+                                           For Each c As Control In p.Controls
+                                               If c.Name = "endgap" Then gap = c
+                                           Next
+                                           If gap Is Nothing Then
+                                               gap = New Panel With {.Name = "endgap", .Height = Ui.Dpx(36), .Width = Ui.Dpx(10), .Margin = Padding.Empty, .Tag = "card"}
+                                               p.Controls.Add(gap)
+                                           Else
+                                               p.Controls.SetChildIndex(gap, p.Controls.Count - 1)
+                                           End If
+                                       End Sub
+            Return p
         End Function
 
         ''' <summary>A side-by-side split whose divider follows the theme.</summary>
@@ -145,7 +161,7 @@ Namespace DiskSentry
         End Sub
 
         Public Function Gap(h As Integer) As Control
-            Return New Panel With {.Height = h, .Width = Ui.Dpx(10), .Margin = Padding.Empty}
+            Return New Panel With {.Height = h, .Width = Ui.Dpx(10), .Margin = Padding.Empty, .Tag = "card"}
         End Function
 
         Public Function LevelColor(l As HealthLevel) As Color

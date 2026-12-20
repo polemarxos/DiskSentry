@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Disk health, wear, errors, data written and temperature are now read straight from the drives (NVMe health log and SATA SMART), so they show without smartctl - for example the health of Samsung SATA SSDs, which Windows doesn't report.
+- New "Errors" column and "Errors (uncorrected)" line: replaced, pending and unreadable sectors, media errors and Windows' uncorrected read/write errors.
+- SMART thresholds are read too, so a value below the maker's failure limit is flagged.
+- The Disks page shows where the data came from (the drive itself, smartctl or Windows); the disk list takes only the room it needs.
+
 ## 1.0.0
 
 - First version.

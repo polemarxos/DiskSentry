@@ -63,6 +63,23 @@ Namespace DiskSentry
         Public Property Attributes As New List(Of SmartAttribute)
         Public Property SelfTestLog As New List(Of String)
         Public Property SmartError As String = ""
+        Public Property SmartSource As String = ""      ' "smartctl", "drive (direct)" or "" (Windows only)
+
+        ''' <summary>Errors the disk could not correct: replaced, pending and unreadable sectors, media errors, Windows' uncorrected read/write errors. -1 when unknown.</summary>
+        Public ReadOnly Property ErrorCount As Long
+            Get
+                Dim parts = {ReallocatedSectors, PendingSectors, UncorrectableSectors, MediaErrors, ReadErrorsUncorrected, WriteErrorsUncorrected}
+                Dim known As Boolean = False
+                Dim sum As Long = 0
+                For Each p In parts
+                    If p >= 0 Then
+                        known = True
+                        sum += p
+                    End If
+                Next
+                Return If(known, sum, -1)
+            End Get
+        End Property
 
         ' worked out by HealthRules.Evaluate
         Public Property Level As HealthLevel = HealthLevel.Unknown
