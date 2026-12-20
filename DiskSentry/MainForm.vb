@@ -107,7 +107,7 @@ Namespace DiskSentry
                 _content.Controls.Add(p)
             Next
             _disks.Visible = True
-            _nav.SetItems("Disks", "What writes", "Wear", "Reduce writes", "Check & repair", "Settings")
+            _nav.SetItems("Disks", "What writes", "Wear", "Reduce writes", "Check && repair", "Settings")
             AddHandler _nav.SelectedChanged, Sub() ShowPage(_nav.SelectedIndex)
             AddHandler _settings.MonitorSettingChanged, Sub() ApplyMonitorSetting()
 

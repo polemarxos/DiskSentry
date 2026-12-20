@@ -89,7 +89,7 @@ Namespace DiskSentry
         End Sub
 
         Private Sub Row(ParamArray cs As Control())
-            Dim r As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Margin = Ui.DpxPad(0, 0, 0, 4), .BackColor = Color.Transparent}
+            Dim r As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Margin = Ui.DpxPad(0, 0, 0, 4), .Tag = "card"}
             For Each c In cs
                 c.Margin = Ui.DpxPad(0, If(TypeOf c Is Label, 5, 2), 8, 0)
                 r.Controls.Add(c)

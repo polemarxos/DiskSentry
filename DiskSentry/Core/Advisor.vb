@@ -69,6 +69,12 @@ Namespace DiskSentry
                                      "DiskSentry has no notes about this program. Look in its settings for a cache, log or download folder: lower the cache size, turn off detailed logging, or move that folder to a hard disk.") &
                                   vbCrLf & vbCrLf & "Recorded over " & days & " day(s): " & Fmt.Bytes(w.Written) & " written."})
                 Next
+                If Not list.Exists(Function(a) a.Id.StartsWith("app:", StringComparison.Ordinal)) Then
+                    Dim top = f.TopWriters(0)
+                    list.Add(New Advice With {.Id = "nobigwriter", .Impact = Impact.Low, .Kind = AdviceKind.Info, .IsApplied = True,
+                        .Title = "No program writes more than 1 GB a day",
+                        .Detail = "Over the " & days & " recorded day(s) the busiest program was " & top.App & " with " & Fmt.Bytes(CLng(top.Written / CDbl(days))) & " a day. That's light: a typical SSD is rated for hundreds of TB, so at this rate wear is no concern. The ""What writes"" page shows the full list."})
+                End If
             End If
 
             ' ---- Fast Startup / hibernation ----
@@ -76,10 +82,11 @@ Namespace DiskSentry
                 list.Add(New Advice With {.Id = "faststartup", .Impact = Impact.Medium, .Kind = AdviceKind.Command,
                     .IsApplied = Not f.FastStartupEnabled OrElse Not f.HibernationEnabled, .ApplyLabel = "Turn off Fast Startup",
                     .ApplyCommand = "reg add ""HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power"" /v HiberbootEnabled /t REG_DWORD /d 0 /f",
-                    .UndoCommand = "reg add ""HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power"" /v HiberbootEnabled /t REG_DWORD /d 1 /f",
+                    .UndoCommand = If(f.HibernationEnabled, "reg add ""HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power"" /v HiberbootEnabled /t REG_DWORD /d 1 /f", ""),
                     .SavedBytes = f.HiberfilBytes,
                     .Title = "Fast Startup writes part of memory to the SSD at every shutdown",
-                    .Detail = "With Fast Startup on, every shutdown saves the Windows kernel's memory to hiberfil.sys (often 1-4 GB). Turning it off makes cold boots a few seconds slower on an SSD, and also avoids some driver and dual-boot problems. Restart (not shut down) works the same either way."})
+                    .Detail = "With Fast Startup on, every shutdown saves the Windows kernel's memory to hiberfil.sys (often 1-4 GB). Turning it off makes cold boots a few seconds slower on an SSD, and also avoids some driver and dual-boot problems. Restart (not shut down) works the same either way." &
+                               If(f.HibernationEnabled, "", vbCrLf & vbCrLf & "Hibernation is off on this PC, so Fast Startup is off as well.")})
                 list.Add(New Advice With {.Id = "hibernate", .Impact = Impact.Low, .Kind = AdviceKind.Command,
                     .IsApplied = Not f.HibernationEnabled, .ApplyLabel = "Turn off hibernation",
                     .ApplyCommand = "powercfg /hibernate off", .UndoCommand = "powercfg /hibernate on",

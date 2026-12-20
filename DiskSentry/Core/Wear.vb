@@ -109,6 +109,8 @@ Namespace DiskSentry
                 f.Summary = "Nothing was written in the recorded period, so there is no wear to project."
             ElseIf f.WritesPerDay < 0 Then
                 f.Summary = "Not enough history yet. Keep DiskSentry running (or in the tray) for a day or two and the estimate appears here."
+            ElseIf d.PercentUsed = 0 Then
+                f.Summary = "Wear is still at 0 %, so there's no wear rate to project from yet. Enter the SSD's rated TBW (from the maker's spec sheet) to get an estimate now."
             Else
                 f.Summary = "This SSD doesn't report its wear. Enter its rated TBW (from the maker's spec sheet) to get an estimate."
             End If

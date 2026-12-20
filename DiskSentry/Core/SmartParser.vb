@@ -90,7 +90,7 @@ Namespace DiskSentry
             End If
             d.AvailableSpare = CInt(Lng(nv, "available_spare", -1))
             d.SpareThreshold = CInt(Lng(nv, "available_spare_threshold", -1))
-            If d.AvailableSpare >= 0 Then add("Available Spare", d.AvailableSpare, d.AvailableSpare & " %", If(d.SpareThreshold >= 0 AndAlso d.AvailableSpare <= d.SpareThreshold, HealthLevel.Bad, HealthLevel.Good))
+            If d.AvailableSpare >= 0 Then add("Available Spare", d.AvailableSpare, d.AvailableSpare & " %", If(d.SpareThreshold > 0 AndAlso d.AvailableSpare <= d.SpareThreshold, HealthLevel.Bad, HealthLevel.Good))
             If d.SpareThreshold >= 0 Then add("Available Spare Threshold", d.SpareThreshold, d.SpareThreshold & " %", HealthLevel.Good)
             Dim pu = Lng(nv, "percentage_used", -1)
             If pu >= 0 Then

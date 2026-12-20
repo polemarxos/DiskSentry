@@ -14,7 +14,7 @@ Namespace DiskSentry
         Inherits Panel
 
         Private ReadOnly _state As AppState
-        Private ReadOnly _disk As New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = Ui.Dpx(320), .Margin = Ui.DpxPad(0, 4, 8, 0)}
+        Private ReadOnly _disk As New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = Ui.Dpx(480), .Margin = Ui.DpxPad(0, 4, 8, 0)}
         Private ReadOnly _summary As Label
         Private ReadOnly _chart As New WearChart()
 
@@ -25,7 +25,7 @@ Namespace DiskSentry
             bar.Controls.Add(_disk)
             AddHandler _disk.SelectedIndexChanged, Sub() Draw()
 
-            Dim top As New Panel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(96), .Padding = Ui.DpxPad(18, 10, 18, 6), .Tag = "card"}
+            Dim top As New Panel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(72), .Padding = Ui.DpxPad(18, 10, 18, 6), .Tag = "card"}
             _summary = Ui.Lbl("", Ui.FontBody)
             _summary.AutoSize = False
             _summary.Dock = DockStyle.Fill
@@ -46,7 +46,7 @@ Namespace DiskSentry
             _disk.Items.Clear()
             ' SSDs first: wear is about them
             For Each d In _state.Disks.OrderBy(Function(x) If(x.IsSsd, 0, 1)).ThenBy(Function(x) x.Number)
-                _disk.Items.Add(New DiskItem With {.Key = d.Key, .Number = d.Number, .Text = d.Title & "  -  " & d.KindText})
+                _disk.Items.Add(New DiskItem With {.Key = d.Key, .Number = d.Number, .Text = d.Title & "  -  " & d.KindText & If(d.Model <> "" AndAlso d.SizeBytes > 0, ", " & Fmt.Bytes(d.SizeBytes), "")})
             Next
             If _disk.Items.Count > 0 Then _disk.SelectedIndex = 0
             For i As Integer = 0 To _disk.Items.Count - 1

@@ -26,6 +26,7 @@ Namespace DiskSentry
         Private _sortAsc As Boolean = False
         Private _rows As New List(Of Row)
         Private _lastHistoryLoad As DateTime = DateTime.MinValue
+        Private _splitSet As Boolean
 
         Private Class Row
             Public App As String = ""
@@ -44,7 +45,9 @@ Namespace DiskSentry
 
             Dim bar = Ui.Toolbar()
             Dim bCsv = Ui.Btn("Export CSV...", ButtonKind.Neutral)
-            bar.Controls.AddRange({_range, _disk, _filter, _files, bCsv})
+            Dim fl = Ui.Lbl("Filter", Ui.FontBody)
+            fl.Margin = Ui.DpxPad(4, 8, 6, 0)
+            bar.Controls.AddRange({_range, _disk, fl, _filter, _files, bCsv})
             AddHandler _range.SelectedIndexChanged, Sub()
                                                         _state.Settings.WritersRange = _range.SelectedIndex
                                                         _state.Settings.Save()
@@ -81,12 +84,15 @@ Namespace DiskSentry
             split.Orientation = Orientation.Horizontal
             split.Panel1.Controls.Add(_list)
             split.Panel2.Controls.Add(_detail)
-            AddHandler HandleCreated, Sub()
-                                          Try
-                                              split.SplitterDistance = Math.Max(Ui.Dpx(200), split.Height - Ui.Dpx(200))
-                                          Catch
-                                          End Try
-                                      End Sub
+            split.FixedPanel = FixedPanel.Panel2
+            AddHandler split.SizeChanged, Sub()
+                                              If _splitSet OrElse split.Height < Ui.Dpx(400) Then Return
+                                              _splitSet = True
+                                              Try
+                                                  split.SplitterDistance = split.Height - Ui.Dpx(170)
+                                              Catch
+                                              End Try
+                                          End Sub
             Controls.Add(split)
             Controls.Add(infoBar)
             Controls.Add(bar)
@@ -204,6 +210,7 @@ Namespace DiskSentry
                 If it.Text & "|" & it.SubItems(5).Text = keep Then it.Selected = True
             Next
             _list.EndUpdate()
+            If _list.SelectedItems.Count = 0 AndAlso _detail.Controls.Count = 0 Then ShowDetail()
         End Sub
 
         Private Sub ShowDetail()

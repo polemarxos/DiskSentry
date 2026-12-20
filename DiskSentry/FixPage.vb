@@ -96,7 +96,7 @@ Namespace DiskSentry
                 _detail.Controls.Add(Ui.Para(a.Title, w, Ui.FontSection))
                 _detail.Controls.Add(Ui.Para(a.Detail, w))
                 If a.SavedBytes > 0 Then _detail.Controls.Add(Ui.Para("Size involved: " & Fmt.Bytes(a.SavedBytes), w, Ui.FontSmall, "muted"))
-                Dim row As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Margin = Ui.DpxPad(0, 8, 0, 0), .BackColor = Color.Transparent}
+                Dim row As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Margin = Ui.DpxPad(0, 8, 0, 0), .Tag = "card"}
                 Select Case a.Kind
                     Case AdviceKind.Command
                         If Not a.IsApplied Then

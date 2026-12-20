@@ -131,14 +131,14 @@ Namespace DiskSentry
             End If
             Dim w As Integer = Math.Max(300, _detail.ClientSize.Width - Ui.Dpx(60))
 
-            Dim head As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Margin = Ui.DpxPad(0, 0, 0, 8), .BackColor = Color.Transparent}
+            Dim head As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Margin = Ui.DpxPad(0, 0, 0, 8), .Tag = "card"}
             Dim t = Ui.Lbl(d.Title, Ui.FontTitle)
             t.Margin = Ui.DpxPad(0, 0, 12, 0)
             head.Controls.Add(t)
             head.Controls.Add(Ui.Pill(Fmt.LevelText(d.Level), Ui.LevelColor(d.Level)))
             _detail.Controls.Add(head)
 
-            Dim g As New TableLayoutPanel With {.ColumnCount = 4, .AutoSize = True, .Width = w, .Margin = Ui.DpxPad(0, 0, 0, 10), .BackColor = Color.Transparent}
+            Dim g As New TableLayoutPanel With {.ColumnCount = 4, .AutoSize = True, .Width = w, .Margin = Ui.DpxPad(0, 0, 0, 10), .Tag = "card"}
             g.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, Ui.Dpx(150)))
             g.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50))
             g.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, Ui.Dpx(150)))

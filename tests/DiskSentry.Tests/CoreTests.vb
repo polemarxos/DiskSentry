@@ -219,6 +219,22 @@ Namespace DiskSentry.Tests
         End Sub
 
         <Fact>
+        Public Sub Advisor_LightWriters()
+            Dim f As New SystemFacts With {.DaysRecorded = 3}
+            f.TopWriters.Add(New AppTotal With {.App = "chrome.exe", .Written = 300L * 1024 * 1024})
+            Dim list = Advisor.Build(f)
+            Dim a = list.Single(Function(x) x.Id = "nobigwriter")
+            Assert.Contains("100 MB a day", a.Detail)
+        End Sub
+
+        <Fact>
+        Public Sub Forecast_ZeroWear()
+            Dim d As New DiskInfo With {.IsSsd = True, .MediaKnown = True, .PercentUsed = 0, .WrittenBytes = 1000}
+            Dim f = WearPredictor.Forecast(d, New List(Of WearSample), 0, 5000000.0, DateTime.Today)
+            Assert.Contains("still at 0 %", f.Summary)
+        End Sub
+
+        <Fact>
         Public Sub Advisor_NoHistory()
             Dim list = Advisor.Build(New SystemFacts())
             Assert.Contains(list, Function(a) a.Id = "nohistory")
