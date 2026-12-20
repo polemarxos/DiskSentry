@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- With "Hide System" on, System's writes also don't trigger the tray alerts (a program writing too much in an hour, a disk getting too much in a day).
+
 ## 1.2.0
 
 - "What writes" has a "Hide System" box (on by default): Windows' own writes are left out of the list and the totals, so the programs you can do something about stand out. Untick it to see System again; it is still recorded.
