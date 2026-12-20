@@ -56,7 +56,9 @@ Namespace DiskSentry
                     .Detail = "DiskSentry records writes while it runs. Leave it running (it can sit in the tray and start with Windows - see Settings) for a day, and the biggest writers appear here with tips for each."})
             Else
                 Dim days As Integer = Math.Max(1, f.DaysRecorded)
-                For Each w In f.TopWriters.Take(6)
+                ' Windows' own writes (System) are left out: there's nothing to change about them here
+                Dim programs = f.TopWriters.Where(Function(w) w.App <> "System" AndAlso w.App <> "System Idle").ToList()
+                For Each w In programs.Take(6)
                     Dim perDay As Double = w.Written / CDbl(days)
                     If perDay < GB Then Continue For
                     Dim note = AppKnowledge.Find(w.App)
@@ -69,8 +71,8 @@ Namespace DiskSentry
                                      "DiskSentry has no notes about this program. Look in its settings for a cache, log or download folder: lower the cache size, turn off detailed logging, or move that folder to a hard disk.") &
                                   vbCrLf & vbCrLf & "Recorded over " & days & " day(s): " & Fmt.Bytes(w.Written) & " written."})
                 Next
-                If Not list.Exists(Function(a) a.Id.StartsWith("app:", StringComparison.Ordinal)) Then
-                    Dim top = f.TopWriters(0)
+                If programs.Count > 0 AndAlso Not list.Exists(Function(a) a.Id.StartsWith("app:", StringComparison.Ordinal)) Then
+                    Dim top = programs(0)
                     list.Add(New Advice With {.Id = "nobigwriter", .Impact = Impact.Low, .Kind = AdviceKind.Info, .IsApplied = True,
                         .Title = "No program writes more than 1 GB a day",
                         .Detail = "Over the " & days & " recorded day(s) the busiest program was " & top.App & " with " & Fmt.Bytes(CLng(top.Written / CDbl(days))) & " a day. That's light: a typical SSD is rated for hundreds of TB, so at this rate wear is no concern. The ""What writes"" page shows the full list."})
@@ -136,14 +138,6 @@ Namespace DiskSentry
                         .Detail = "Stops the Windows Search service. Searching still works, but slowly (it reads the folders each time), and Outlook search may stop finding mail. Undo turns it back on; the index is rebuilt then."})
                 End If
             End If
-
-            ' ---- browser caches ----
-            For Each bc In f.BrowserCaches.Where(Function(b) b.Bytes >= 500L * 1024 * 1024)
-                list.Add(New Advice With {.Id = "cache:" & bc.Name, .Impact = Impact.Low, .Kind = AdviceKind.Open, .OpenTarget = bc.Path, .ApplyLabel = "Open the cache folder",
-                    .SavedBytes = bc.Bytes,
-                    .Title = bc.Name & " cache is " & Fmt.Bytes(bc.Bytes),
-                    .Detail = "A browser cache keeps being rewritten as you browse. Clearing it (in the browser: Settings > Privacy > Clear browsing data > Cached images and files) frees the space; it grows back with use. Close the browser before deleting files in this folder by hand."})
-            Next
 
             ' ---- delivery optimization ----
             Dim svcW = f.TopWriters.FirstOrDefault(Function(w) w.App.Equals("svchost.exe", StringComparison.OrdinalIgnoreCase))

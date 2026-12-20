@@ -219,6 +219,18 @@ Namespace DiskSentry.Tests
         End Sub
 
         <Fact>
+        Public Sub Advisor_IgnoresSystemAndCaches()
+            Dim f As New SystemFacts With {.DaysRecorded = 1}
+            f.TopWriters.Add(New AppTotal With {.App = "System", .Written = 50L * Advisor.GB})
+            f.TopWriters.Add(New AppTotal With {.App = "steam.exe", .Written = 2L * Advisor.GB})
+            f.BrowserCaches.Add(New FolderFact With {.Name = "Chrome", .Path = "x", .Bytes = 2L * Advisor.GB})
+            Dim list = Advisor.Build(f)
+            Assert.DoesNotContain(list, Function(a) a.Id = "app:System")
+            Assert.DoesNotContain(list, Function(a) a.Id.StartsWith("cache:"))
+            Assert.Equal("app:steam.exe", list(0).Id)
+        End Sub
+
+        <Fact>
         Public Sub Advisor_LightWriters()
             Dim f As New SystemFacts With {.DaysRecorded = 3}
             f.TopWriters.Add(New AppTotal With {.App = "chrome.exe", .Written = 300L * 1024 * 1024})

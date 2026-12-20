@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- "Reduce writes" no longer lists System (Windows' own writes) or the browser cache sizes. Clearing a cache doesn't lower writes - the browser fills it again.
+
 ## 1.2.2
 
 - System's writes never trigger the tray alerts now, whether "Hide System" is ticked or not.

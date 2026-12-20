@@ -72,33 +72,6 @@ Namespace DiskSentry
             Dim hdd = disks.FirstOrDefault(Function(d) d.MediaKnown AndAlso Not d.IsSsd AndAlso d.Bus <> "USB" AndAlso d.Volumes.Count > 0)
             If hdd IsNot Nothing Then f.HddFolder = hdd.Volumes(0) & "\Temp"
 
-            Dim local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
-            Dim chromium = {("Chrome", Path.Combine(local, "Google\Chrome\User Data")), ("Edge", Path.Combine(local, "Microsoft\Edge\User Data")),
-                            ("Brave", Path.Combine(local, "BraveSoftware\Brave-Browser\User Data")), ("Vivaldi", Path.Combine(local, "Vivaldi\User Data")),
-                            ("Opera", Path.Combine(local, "Opera Software\Opera Stable"))}
-            For Each b In chromium
-                Try
-                    If Not Directory.Exists(b.Item2) Then Continue For
-                    Dim total As Long = 0
-                    For Each c In Directory.EnumerateDirectories(b.Item2, "Cache_Data", SearchOption.AllDirectories).Take(20)
-                        total += FolderSize(c, 3000)
-                    Next
-                    For Each c In Directory.EnumerateDirectories(b.Item2, "Code Cache", SearchOption.AllDirectories).Take(20)
-                        total += FolderSize(c, 3000)
-                    Next
-                    If total > 0 Then f.BrowserCaches.Add(New FolderFact With {.Name = b.Item1, .Path = b.Item2, .Bytes = total})
-                Catch
-                End Try
-            Next
-            Try
-                Dim ff = Path.Combine(local, "Mozilla\Firefox\Profiles")
-                If Directory.Exists(ff) Then
-                    Dim total As Long = Directory.EnumerateDirectories(ff, "cache2", SearchOption.AllDirectories).Take(10).Sum(Function(c) FolderSize(c, 3000))
-                    If total > 0 Then f.BrowserCaches.Add(New FolderFact With {.Name = "Firefox", .Path = ff, .Bytes = total})
-                End If
-            Catch
-            End Try
-
             f.DeliveryCacheBytes = FolderSize(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"), 3000)
 
             Try
