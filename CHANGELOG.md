@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.0.0
+
+- First version.
+- Disks: health, wear left, data written, temperature and power-on time for every disk, with every SMART value explained in plain words. Uses Windows' own counters, and smartctl (downloaded on request into the tools folder) for the full picture.
+- What writes: live table of which programs write and read on which disk, plus history per day, 7 days, 30 days and 12 months. Windows' delayed cache writes are credited to the program that made them.
+- Wear: health over time with a forecast of how long the SSD lasts at your write rate, and a chart of data written per day.
+- Reduce writes: suggestions with one-click fixes that can be undone (Fast Startup, hibernation, TEMP folder, search indexing) and tips for the busiest programs.
+- Check & repair: chkdsk check and repair, TRIM for SSDs, defragment for hard disks, read-only surface scan, SMART self-tests.
+- Tray alerts (optional) when a program writes a lot, a disk gets a lot in a day, health drops or a disk gets hot. Start with Windows in the tray.
+- HTML report, light and dark theme, self-update from GitHub.

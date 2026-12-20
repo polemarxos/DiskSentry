@@ -1,0 +1,15 @@
+# Keeps the GitHub Actions and NuGet packages up to date (opens pull requests; review them before merging)
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "nuget"
+    directory: "/CrashScope"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "nuget"
+    directory: "/tests/CrashScope.Tests"
+    schedule:
+      interval: "weekly"

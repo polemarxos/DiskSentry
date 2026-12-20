@@ -1,0 +1,14 @@
+{"smartctl":{"exit_status":0},"device":{"name":"/dev/pd1","protocol":"ATA"},
+"model_name":"CT1000MX500SSD1","serial_number":"2117E59A1234","firmware_version":"M3CR043","user_capacity":{"bytes":1000204886016},
+"logical_block_size":512,"rotation_rate":0,"smart_status":{"passed":true},
+"ata_smart_attributes":{"table":[
+{"id":1,"name":"Raw_Read_Error_Rate","value":100,"worst":100,"thresh":0,"when_failed":"","raw":{"value":0,"string":"0"}},
+{"id":5,"name":"Reallocate_NAND_Blk_Cnt","value":100,"worst":100,"thresh":10,"when_failed":"","raw":{"value":2,"string":"2"}},
+{"id":9,"name":"Power_On_Hours","value":100,"worst":100,"thresh":0,"when_failed":"","raw":{"value":14000,"string":"14000"}},
+{"id":12,"name":"Power_Cycle_Count","value":100,"worst":100,"thresh":0,"when_failed":"","raw":{"value":1500,"string":"1500"}},
+{"id":194,"name":"Temperature_Celsius","value":62,"worst":45,"thresh":0,"when_failed":"","raw":{"value":167503724582,"string":"38 (Min/Max 0/55)"}},
+{"id":197,"name":"Current_Pending_ECC_Cnt","value":100,"worst":100,"thresh":0,"when_failed":"","raw":{"value":0,"string":"0"}},
+{"id":199,"name":"UDMA_CRC_Error_Count","value":100,"worst":100,"thresh":0,"when_failed":"","raw":{"value":0,"string":"0"}},
+{"id":202,"name":"Percent_Lifetime_Remain","value":88,"worst":88,"thresh":1,"when_failed":"","raw":{"value":12,"string":"12"}},
+{"id":246,"name":"Total_LBAs_Written","value":100,"worst":100,"thresh":0,"when_failed":"","raw":{"value":97656250000,"string":"97656250000"}}
+]}}

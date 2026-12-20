@@ -1,0 +1,7 @@
+{"json_format_version":[1,0],"smartctl":{"version":[7,5],"exit_status":0},
+"device":{"name":"/dev/pd0","info_name":"/dev/pd0","type":"nvme","protocol":"NVMe"},
+"model_name":"Samsung SSD 990 PRO 2TB","serial_number":"S7KHNJ0X123456","firmware_version":"4B2QJXD7",
+"user_capacity":{"blocks":3907029168,"bytes":2000398934016},"logical_block_size":512,
+"smart_status":{"passed":true,"nvme":{"value":0}},
+"nvme_smart_health_information_log":{"critical_warning":0,"temperature":41,"available_spare":100,"available_spare_threshold":10,"percentage_used":3,"data_units_read":40123456,"data_units_written":58593750,"host_reads":1,"host_writes":1,"controller_busy_time":100,"power_cycles":812,"power_on_hours":5321,"unsafe_shutdowns":37,"media_errors":0,"num_err_log_entries":0,"warning_temp_time":0,"critical_comp_time":0},
+"temperature":{"current":41},"power_cycle_count":812,"power_on_time":{"hours":5321}}

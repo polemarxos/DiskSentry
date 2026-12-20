@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests for DiskSentry's logic that doesn't need Windows: SMART parsing, health rules, wear forecast, write history,
+    alerts, suggestions, check results, report. The Core folder is compiled in directly, so the tests also run on Linux.
+    Run: dotnet test tests/DiskSentry.Tests/DiskSentry.Tests.vbproj
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DiskSentry</RootNamespace>
+    <OptionStrict>Off</OptionStrict>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\DiskSentry\Core\*.vb" Link="Core\%(Filename)%(Extension)" />
+    <None Include="Samples\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <PackageReference Include="xunit" Version="2.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
+  </ItemGroup>
+
+</Project>

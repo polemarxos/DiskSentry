@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>DiskSentry</RootNamespace>
+    <AssemblyName>DiskSentry</AssemblyName>
+    <StartupObject>DiskSentry.DiskSentry.Program</StartupObject>
+    <MyType>WindowsFormsWithCustomSubMain</MyType>
+    <OptionStrict>Off</OptionStrict>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>DiskSentry</Product>
+    <Company>polemarxos</Company>
+    <Description>Finds what wears out your disks, checks their health and repairs them</Description>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ETW kernel disk/file tracing: who writes to which disk -->
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.*" GeneratePathProperty="true" />
+    <!-- Windows storage API (MSFT_PhysicalDisk, reliability counters), page file, volumes -->
+    <PackageReference Include="System.Management" Version="10.*" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.*" />
+  </ItemGroup>
+
+  <!--
+    TraceEvent needs its native KernelTraceControl.dll in an "amd64" folder next to the exe, which single-file
+    builds do not have. Embed the DLL; NativeLoader.vb copies it next to the exe when it is first needed.
+  -->
+  <PropertyGroup>
+    <TePkg>$(PkgMicrosoft_Diagnostics_Tracing_TraceEvent)</TePkg>
+    <KtcPath Condition="Exists('$(TePkg)\build\native\amd64\KernelTraceControl.dll')">$(TePkg)\build\native\amd64\KernelTraceControl.dll</KtcPath>
+    <KtcPath Condition="'$(KtcPath)' == '' And Exists('$(TePkg)\runtimes\win-x64\native\KernelTraceControl.dll')">$(TePkg)\runtimes\win-x64\native\KernelTraceControl.dll</KtcPath>
+    <KtcPath Condition="'$(KtcPath)' == '' And Exists('$(TePkg)\native\amd64\KernelTraceControl.dll')">$(TePkg)\native\amd64\KernelTraceControl.dll</KtcPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(KtcPath)" LogicalName="KernelTraceControl.dll" Condition="'$(KtcPath)' != ''" />
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+  </ItemGroup>
+
+  <Target Name="WarnAboutKernelTraceControl" BeforeTargets="CoreCompile" Condition="'$(KtcPath)' == ''">
+    <Warning Text="KernelTraceControl.dll was not found in the TraceEvent NuGet package, so it is not embedded. Write monitoring will need amd64\KernelTraceControl.dll next to DiskSentry.exe." />
+  </Target>
+
+</Project>

@@ -1,0 +1,189 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Create a GitHub release for the version in DiskSentry.vbproj'
+        type: boolean
+        default: true
+
+# one build per branch/tag at a time; a newer push cancels an older build that is still running
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+# the build job can only read the repository; only the release job below may write
+permissions:
+  contents: read
+
+# Every action is pinned to an exact commit (the comment says which version): a tag like "v4" can be moved to other
+# code by whoever controls that action, a commit can't. Dependabot keeps the pins up to date.
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write          # build provenance: proves the files were built here, from this code
+      attestations: write
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      # the version comes from <Version> in the .vbproj (or from a tag like v2.1.3);
+      # the in-app updater compares it with the running version
+      - name: Work out the version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart('v') }
+          else { $v = ([xml](Get-Content DiskSentry/DiskSentry.vbproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1 }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Bad version '$v'" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "Version: $v" 
+
+      # with DiskSentry/packages.lock.json committed, only the exact package versions in it are accepted
+      - name: Restore
+        shell: pwsh
+        run: |
+          if (Test-Path DiskSentry/packages.lock.json) {
+            dotnet restore DiskSentry/DiskSentry.vbproj -r win-x64 --locked-mode
+          } else {
+            dotnet restore DiskSentry/DiskSentry.vbproj -r win-x64
+          }
+          if ($LASTEXITCODE -ne 0) { throw "restore failed" }
+
+      # a failing test stops the build, so nothing is released
+      - name: Tests
+        run: dotnet test tests/DiskSentry.Tests/DiskSentry.Tests.vbproj -c Release
+
+      - name: Build
+        run: dotnet build DiskSentry/DiskSentry.vbproj -c Release --no-restore -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Publish standalone exe
+        run: >
+          dotnet publish DiskSentry/DiskSentry.vbproj -c Release -r win-x64 --no-restore
+          --self-contained true -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none -p:Version=${{ steps.ver.outputs.version }} -o publish
+
+      - name: Zip the standalone exe
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath DiskSentry-win-x64.zip
+
+      # the in-app updater only installs a download whose SHA-256 matches this file
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $files = @(Get-Item DiskSentry-win-x64.zip) + @(Get-Item publish\DiskSentry.exe)
+          $lines = foreach ($f in $files) { "{0}  {1}" -f (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower(), $f.Name }
+          $lines | Set-Content SHA256SUMS.txt -Encoding ascii
+          Get-Content SHA256SUMS.txt
+
+      # signed statement (stored by GitHub) that these exact files were built by this workflow from this commit;
+      # anyone can check a download with: gh attestation verify <file> -R polemarxos/DiskSentry
+      - name: Build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            DiskSentry-win-x64.zip
+            publish/DiskSentry.exe
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: DiskSentry
+          path: |
+            DiskSentry-win-x64.zip
+            SHA256SUMS.txt
+
+  # Releases happen by themselves: when a push to main carries a <Version> that has no release yet,
+  # a release with that version is created. Pushes that keep the same version only build.
+  # A manual run (Actions > Build > Run workflow) or a v* tag also releases.
+  release:
+    needs: build
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) &&
+      (github.event_name != 'workflow_dispatch' || inputs.create_release)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # needed to create the release
+    steps:
+      - name: Is this version already released?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.build.outputs.version }}
+        run: |
+          if gh release view "$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release view "v$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Version $V is already released - nothing to do (bump <Version> in DiskSentry.vbproj to release)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Everything up to creating the release runs on every push to main (a rehearsal), so a broken step shows up right away;
+      # only creating and publishing the release wait for a new version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # the release text is this version's section of CHANGELOG.md (shown in the app's update window),
+      # then a "---" line and the download hint (only shown on the release page)
+      - name: Release notes from CHANGELOG.md
+        env:
+          V: ${{ needs.build.outputs.version }}
+        run: |
+          awk -v v="$V" '/^## /{ if (found) exit; if ($2 == v) { found = 1; next } } found' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "- Bug fixes and improvements" > notes.md
+          printf '\n---\n\n**Download:** `DiskSentry-win-x64.zip` - unzip and run `DiskSentry.exe` (standalone, no .NET needed, Windows 10/11 x64).\n' >> notes.md
+          cat notes.md
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: DiskSentry
+          path: dist
+
+      - name: Check the release files
+        env:
+          V: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          for f in dist/DiskSentry-win-x64.zip dist/SHA256SUMS.txt; do
+            [ -s "$f" ] || { echo "::error::Missing release file: $f"; find dist -type f; exit 1; }
+          done
+          # every file must match its checksum (DiskSentry.exe is only inside the zip)
+          (cd dist && tr -d '\r' < SHA256SUMS.txt | sha256sum --check --ignore-missing --strict -)
+
+      # Made as a draft first and published once every file is attached, so it also works with immutable releases
+      # (where files can't be added after publishing).
+      - name: Create GitHub release
+        id: release
+        if: steps.check.outputs.skip == 'false'
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || needs.build.outputs.version }}
+          name: DiskSentry ${{ needs.build.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          draft: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/DiskSentry-win-x64.zip
+            dist/SHA256SUMS.txt
+          body_path: notes.md
+
+      - name: Publish the release
+        if: steps.check.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.release.outputs.id }}
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -F draft=false -f make_latest=true --jq '"Published " + .tag_name'

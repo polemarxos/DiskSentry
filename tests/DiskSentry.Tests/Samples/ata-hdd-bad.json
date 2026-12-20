@@ -1,0 +1,8 @@
+{"smartctl":{"exit_status":8},"device":{"name":"/dev/pd2","protocol":"ATA"},
+"model_name":"WDC WD20EZRZ-00Z5HB0","serial_number":"WD-WCC4M0123456","rotation_rate":5400,"smart_status":{"passed":false},
+"ata_smart_attributes":{"table":[
+{"id":5,"name":"Reallocated_Sector_Ct","value":150,"worst":150,"thresh":140,"when_failed":"","raw":{"value":312,"string":"312"}},
+{"id":197,"name":"Current_Pending_Sector","value":200,"worst":200,"thresh":0,"when_failed":"","raw":{"value":8,"string":"8"}},
+{"id":198,"name":"Offline_Uncorrectable","value":200,"worst":200,"thresh":0,"when_failed":"","raw":{"value":4,"string":"4"}},
+{"id":194,"name":"Temperature_Celsius","value":110,"worst":98,"thresh":0,"when_failed":"","raw":{"value":37,"string":"37"}}
+]}}
