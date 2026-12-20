@@ -6,6 +6,14 @@
 
 SSDs wear out from writing. DiskSentry watches which programs write how much to which disk, keeps a history, and shows how long your SSD lasts at that rate. It also reads every disk's health (SMART), explains it in plain words, and runs the usual checks and repairs.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Disks](docs/screenshots/1-disks.png) | ![What writes](docs/screenshots/2-what-writes.png) |
+| ![Wear](docs/screenshots/3-wear.png) | ![Reduce writes](docs/screenshots/4-reduce-writes.png) |
+| ![Check & repair](docs/screenshots/5-check-repair.png) | ![SMART, dark theme](docs/screenshots/6-smart-dark.png) |
+
 ## What it does
 
 | Page | What you get |
