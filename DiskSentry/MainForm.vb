@@ -30,7 +30,7 @@ Namespace DiskSentry
         Private ReadOnly _tray As New NotifyIcon()
         Private ReadOnly _trayMenu As New ContextMenuStrip()
         Private ReadOnly _pauseItem As ToolStripMenuItem
-        Private ReadOnly _flushTimer As New System.Windows.Forms.Timer With {.Interval = 60000}
+        Private ReadOnly _flushTimer As New System.Windows.Forms.Timer With {.Interval = 5 * 60000}   ' history saved every 5 minutes (and on exit): keeps DiskSentry's own writes tiny
         Private ReadOnly _alertTimer As New System.Windows.Forms.Timer With {.Interval = 30000}
         Private ReadOnly _diskTimer As New System.Windows.Forms.Timer With {.Interval = 10 * 60000}
         Private _update As UpdateInfo

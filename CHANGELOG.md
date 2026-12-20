@@ -5,6 +5,8 @@
 - Disk health, wear, errors, data written and temperature are now read straight from the drives (NVMe health log and SATA SMART), so they show without smartctl - for example the health of Samsung SATA SSDs, which Windows doesn't report.
 - New "Errors" column and "Errors (uncorrected)" line: replaced, pending and unreadable sectors, media errors and Windows' uncorrected read/write errors.
 - SMART thresholds are read too, so a value below the maker's failure limit is flagged.
+- DiskSentry saves its own history every 5 minutes instead of every minute, so its own writes stay around 1 MB a day.
+- Scrolling pages can now be scrolled to the very end (the last line was cut off).
 - The Disks page shows where the data came from (the drive itself, smartctl or Windows); the disk list takes only the room it needs.
 
 ## 1.0.0
