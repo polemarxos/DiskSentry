@@ -6,10 +6,10 @@ updates:
     schedule:
       interval: "weekly"
   - package-ecosystem: "nuget"
-    directory: "/CrashScope"
+    directory: "/DiskSentry"
     schedule:
       interval: "weekly"
   - package-ecosystem: "nuget"
-    directory: "/tests/CrashScope.Tests"
+    directory: "/tests/DiskSentry.Tests"
     schedule:
       interval: "weekly"
