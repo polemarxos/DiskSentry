@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- Alerts: choose which disks get write alerts (Settings > Alerts, untick a disk) and keep a list of programs that never alert, for example your browser.
+- Right-click a program on "What writes" to stop (or restart) alerts about it.
+
 ## 1.2.3
 
 - "Reduce writes" no longer lists System (Windows' own writes) or the browser cache sizes. Clearing a cache doesn't lower writes - the browser fills it again.

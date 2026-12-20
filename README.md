@@ -23,7 +23,7 @@ SSDs wear out from writing. DiskSentry watches which programs write how much to 
 | **Wear** | Health over time with a forecast line, the recent write rate, an estimate of how long the SSD lasts, and a chart of data written per day. |
 | **Reduce writes** | Honest suggestions: the busiest programs with tips, Fast Startup, hibernation, page file (and why *not* to turn it off), TEMP folder on a hard disk, search indexing, Delivery Optimization, restore points. Fixes DiskSentry can do are one click and can be undone. |
 | **Check & repair** | chkdsk check (read-only) and repair (the Windows drive is repaired at the next restart), TRIM for SSDs, defragment / analyze for hard disks, and a read-only surface scan that finds slow and unreadable blocks. |
-| **Settings** | Tray alerts (a program writes more than X GB an hour, a disk gets more than X GB a day, health drops, a disk gets hot), start with Windows in the tray, theme, history length. |
+| **Settings** | Tray alerts (a program writes more than X GB an hour, a disk gets more than X GB a day, health drops, a disk gets hot), with a list of programs to ignore and a choice of disks, start with Windows in the tray, theme, history length. |
 
 Plus an HTML report of everything and self-update from GitHub releases.
 

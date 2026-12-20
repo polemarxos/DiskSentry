@@ -84,6 +84,32 @@ Namespace DiskSentry
                                               Render()
                                           End Sub
             AddHandler _list.SelectedIndexChanged, Sub() ShowDetail()
+            Dim menu As New ContextMenuStrip()
+            Dim miIgnore = menu.Items.Add("Don't alert me about this program")
+            AddHandler menu.Opening, Sub(s, e)
+                                         Dim r = If(_list.SelectedItems.Count > 0, TryCast(_list.SelectedItems(0).Tag, Row), Nothing)
+                                         If r Is Nothing OrElse AlertFilter.IsSystem(r.App) Then
+                                             e.Cancel = True
+                                             Return
+                                         End If
+                                         Dim ignored = _state.Settings.AlertIgnoreApps.Contains(r.App, StringComparer.OrdinalIgnoreCase)
+                                         miIgnore.Text = If(ignored, "Alert me about " & r.App & " again", "Don't alert me about " & r.App)
+                                     End Sub
+            AddHandler miIgnore.Click, Sub()
+                                           Dim r = If(_list.SelectedItems.Count > 0, TryCast(_list.SelectedItems(0).Tag, Row), Nothing)
+                                           If r Is Nothing Then Return
+                                           Dim l = _state.Settings.AlertIgnoreApps
+                                           If l.Contains(r.App, StringComparer.OrdinalIgnoreCase) Then
+                                               l.RemoveAll(Function(a) String.Equals(a, r.App, StringComparison.OrdinalIgnoreCase))
+                                               Ui.Status(Me, r.App & " can alert again")
+                                           Else
+                                               l.Add(r.App)
+                                               Ui.Status(Me, "No more alerts about " & r.App)
+                                           End If
+                                           _state.Settings.Save()
+                                       End Sub
+            UiTheme.ApplyMenu(menu)
+            _list.ContextMenuStrip = menu
             _detail = Ui.Stack()
             AddHandler _detail.Resize, Sub() Ui.FitStack(_detail)
 

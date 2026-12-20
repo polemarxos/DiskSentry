@@ -18,6 +18,8 @@ Namespace DiskSentry
         Public Property AlertDiskGbPerDay As Double = 100    ' one disk gets more than this in a day
         Public Property AlertHealthDrop As Boolean = True    ' health % went down, or the disk became Caution/Bad
         Public Property AlertTemperature As Integer = 0      ' °C, 0 = off
+        Public Property AlertIgnoreApps As New List(Of String)       ' programs that never raise write alerts
+        Public Property AlertIgnoreDisks As New List(Of String)      ' disk keys (model|serial) that never raise write alerts
         Public Property KeepHistoryDays As Integer = 400
         Public Property HideSystem As Boolean = True        ' leave Windows' own "System" writes out of "What writes"
         Public Property WritersRange As Integer = 1          ' 0 live, 1 today, 2 7 days, 3 30 days, 4 12 months
@@ -42,6 +44,8 @@ Namespace DiskSentry
                     Dim s = JsonSerializer.Deserialize(Of AppSettings)(File.ReadAllText(FilePath()))
                     If s IsNot Nothing Then
                         If s.RatedTbw Is Nothing Then s.RatedTbw = New Dictionary(Of String, Double)
+                        If s.AlertIgnoreApps Is Nothing Then s.AlertIgnoreApps = New List(Of String)
+                        If s.AlertIgnoreDisks Is Nothing Then s.AlertIgnoreDisks = New List(Of String)
                         s.KeepHistoryDays = Math.Max(30, Math.Min(3650, s.KeepHistoryDays))
                         s.WritersRange = Math.Max(0, Math.Min(4, s.WritersRange))
                         s.AlertAppGbPerHour = Math.Max(0.1, Math.Min(1000, s.AlertAppGbPerHour))

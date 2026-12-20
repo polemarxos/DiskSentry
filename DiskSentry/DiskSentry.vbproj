@@ -11,7 +11,7 @@
     <OptionStrict>Off</OptionStrict>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.2.3</Version>
+    <Version>1.3.0</Version>
     <Product>DiskSentry</Product>
     <Company>polemarxos</Company>
     <Description>Finds what wears out your disks, checks their health and repairs them</Description>

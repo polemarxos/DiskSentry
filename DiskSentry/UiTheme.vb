@@ -317,7 +317,7 @@ Namespace DiskSentry
                 c.BackColor = CardBg
                 c.ForeColor = TextPrimary
                 HookNative(c)
-            ElseIf TypeOf c Is TextBox OrElse TypeOf c Is ComboBox OrElse TypeOf c Is NumericUpDown Then
+            ElseIf TypeOf c Is TextBox OrElse TypeOf c Is ComboBox OrElse TypeOf c Is NumericUpDown OrElse TypeOf c Is ListBox Then
                 c.BackColor = InputBg
                 c.ForeColor = TextPrimary
                 HookNative(c)

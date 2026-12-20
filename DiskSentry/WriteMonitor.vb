@@ -170,7 +170,7 @@ Namespace DiskSentry
             _live.Add(pid, name, file, isWrite, size, ticks, d.ElapsedTimeMSec)
             _ledger.Add(name, If(pid > 4, Programs.PathOf(pid), ""), d.DiskNumber, isWrite, size)
             If isWrite Then
-                _alerts.Add(name, size, ticks)
+                _alerts.Add(name, size, ticks, d.DiskNumber)
                 WrittenPerDisk.AddOrUpdate(d.DiskNumber, size, Function(k, v) v + size)
             End If
         End Sub

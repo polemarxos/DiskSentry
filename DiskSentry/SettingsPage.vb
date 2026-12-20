@@ -2,6 +2,7 @@ Option Strict Off
 
 Imports System.Drawing
 Imports System.IO
+Imports System.Linq
 Imports System.Threading
 Imports System.Threading.Tasks
 Imports System.Windows.Forms
@@ -26,6 +27,9 @@ Namespace DiskSentry
         Private ReadOnly _temp As New NumericUpDown With {.Minimum = 0, .Maximum = 100, .Width = Ui.Dpx(80)}
         Private ReadOnly _keep As New NumericUpDown With {.Minimum = 30, .Maximum = 3650, .Width = Ui.Dpx(80)}
         Private ReadOnly _smart As Label
+        Private ReadOnly _alertDisks As New CheckedListBox With {.Width = Ui.Dpx(420), .Height = Ui.Dpx(90), .CheckOnClick = True, .BorderStyle = BorderStyle.FixedSingle, .IntegralHeight = False}
+        Private ReadOnly _ignored As New ListBox With {.Width = Ui.Dpx(260), .Height = Ui.Dpx(110), .BorderStyle = BorderStyle.FixedSingle, .IntegralHeight = False, .Sorted = True}
+        Private ReadOnly _addApp As New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDown, .Width = Ui.Dpx(220)}
 
         Public Sub New(state As AppState)
             _state = state
@@ -47,6 +51,37 @@ Namespace DiskSentry
             Row(Ui.Lbl("when one disk gets more than"), _diskGb, Ui.Lbl("GB written in a day"))
             Row(_healthDrop)
             Row(Ui.Lbl("when a disk is hotter than"), _temp, Ui.Lbl("°C  (0 = off)"))
+            Row(Ui.Lbl("Write alerts for these disks (untick a disk to get no write alerts for it):", Ui.FontBody))
+            Row(_alertDisks)
+            Row(Ui.Lbl("Never alert about these programs:", Ui.FontBody))
+            Dim bAdd = Ui.Btn("Add", ButtonKind.Neutral, 70)
+            Dim bRemove = Ui.Btn("Remove", ButtonKind.Neutral, 90)
+            Dim side As New FlowLayoutPanel With {.FlowDirection = FlowDirection.TopDown, .AutoSize = True, .WrapContents = False, .Tag = "card"}
+            Dim addRow As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Tag = "card", .Margin = Padding.Empty}
+            addRow.Controls.AddRange({_addApp, bAdd})
+            side.Controls.AddRange({addRow, bRemove, Ui.Lbl("System never alerts. Tip: right-click a program on" & vbCrLf & """What writes"" to add it here.", Ui.FontSmall, "muted")})
+            Row(_ignored, side)
+            AddHandler bAdd.Click, Sub() AddIgnored(_addApp.Text)
+            AddHandler _addApp.KeyDown, Sub(s, e)
+                                            If e.KeyCode = Keys.Enter Then
+                                                AddIgnored(_addApp.Text)
+                                                e.SuppressKeyPress = True
+                                            End If
+                                        End Sub
+            AddHandler bRemove.Click, Sub()
+                                          If _ignored.SelectedItem Is Nothing Then Return
+                                          _state.Settings.AlertIgnoreApps.RemoveAll(Function(a) String.Equals(a, CStr(_ignored.SelectedItem), StringComparison.OrdinalIgnoreCase))
+                                          _state.Settings.Save()
+                                          FillIgnored()
+                                      End Sub
+            AddHandler _alertDisks.ItemCheck, Sub(s, e)
+                                                  If _loading Then Return
+                                                  Dim key As String = DirectCast(_alertDisks.Items(e.Index), DiskChoice).Key
+                                                  _state.Settings.AlertIgnoreDisks.RemoveAll(Function(k) String.Equals(k, key, StringComparison.OrdinalIgnoreCase))
+                                                  If e.NewValue = CheckState.Unchecked Then _state.Settings.AlertIgnoreDisks.Add(key)
+                                                  _state.Settings.Save()
+                                              End Sub
+            AddHandler _state.DisksChanged, Sub() FillDisks()
             Section("History")
             Row(Ui.Lbl("Keep the write history for"), _keep, Ui.Lbl("days"))
             Dim bData = Ui.Btn("Open data folder", ButtonKind.Neutral)
@@ -76,11 +111,63 @@ Namespace DiskSentry
             Next
             AddHandler _autostart.CheckedChanged, Sub() SetAutostart()
             AddHandler VisibleChanged, Sub()
-                                           If Visible Then UpdateSmartText()
+                                           If Visible Then
+                                               UpdateSmartText()
+                                               FillIgnored()
+                                           End If
                                        End Sub
         End Sub
 
         Public Event MonitorSettingChanged As EventHandler
+
+        Private Class DiskChoice
+            Public Key As String = ""
+            Public Text As String = ""
+            Public Overrides Function ToString() As String
+                Return Text
+            End Function
+        End Class
+
+        Private Sub FillDisks()
+            _loading = True
+            _alertDisks.Items.Clear()
+            For Each d In _state.Disks
+                Dim i = _alertDisks.Items.Add(New DiskChoice With {.Key = d.Key, .Text = d.Title & "  -  " & d.KindText})
+                _alertDisks.SetItemChecked(i, Not _state.Settings.AlertIgnoreDisks.Contains(d.Key, StringComparer.OrdinalIgnoreCase))
+            Next
+            _alertDisks.Height = Ui.Dpx(8) + Math.Max(2, _alertDisks.Items.Count) * _alertDisks.ItemHeight
+            _loading = False
+        End Sub
+
+        Private Sub FillIgnored()
+            _ignored.Items.Clear()
+            For Each a In _state.Settings.AlertIgnoreApps
+                _ignored.Items.Add(a)
+            Next
+            ' suggestions: programs recorded in the last 30 days
+            Dim keep = _addApp.Text
+            _addApp.Items.Clear()
+            Try
+                For Each t In WriteHistoryStore.Totals(_state.LastDays(30)).Take(60)
+                    If AlertFilter.IsSystem(t.App) OrElse _state.Settings.AlertIgnoreApps.Contains(t.App, StringComparer.OrdinalIgnoreCase) Then Continue For
+                    _addApp.Items.Add(t.App)
+                Next
+            Catch
+            End Try
+            _addApp.Text = keep
+        End Sub
+
+        Private Sub AddIgnored(app As String)
+            app = If(app, "").Trim()
+            If app = "" Then Return
+            If Not app.Contains("."c) AndAlso Not AlertFilter.IsSystem(app) Then app &= ".exe"
+            If Not _state.Settings.AlertIgnoreApps.Contains(app, StringComparer.OrdinalIgnoreCase) Then
+                _state.Settings.AlertIgnoreApps.Add(app)
+                _state.Settings.Save()
+            End If
+            _addApp.Text = ""
+            FillIgnored()
+        End Sub
 
         Private Sub Section(title As String)
             Dim l = Ui.Lbl(title, Ui.FontSection)

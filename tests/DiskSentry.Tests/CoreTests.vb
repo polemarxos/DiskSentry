@@ -181,6 +181,30 @@ Namespace DiskSentry.Tests
         End Sub
 
         <Fact>
+        Public Sub Alerts_IgnoredAppsAndDisks()
+            Dim a As New AlertTracker()
+            Dim t0 = New DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc).Ticks
+            a.Add("chrome.exe", 800, t0, 2)       ' C:
+            a.Add("steam.exe", 900, t0, 1)        ' D: (ignored disk)
+            a.Add("steam.exe", 300, t0, 2)
+            a.Add("System", 5000, t0, 2)
+            Dim f As New AlertFilter()
+            f.IgnoredApps.Add("Chrome.exe")
+            f.IgnoredDisks.Add(1)
+            Assert.False(f.Allows("System", 2))
+            Assert.False(f.Allows("chrome.exe", 2))
+            Assert.False(f.Allows("steam.exe", 1))
+            Assert.True(f.Allows("steam.exe", 2))
+            Assert.Equal(300L, a.LastHour("steam.exe", t0, f))
+            Assert.Equal(1200L, a.LastHour("steam.exe", t0))
+            ' only steam's 300 on C: counts: under the limit, so no alert
+            Assert.Empty(a.TakeOverLimit(500, t0, 6, f))
+            ' without the filter, steam (1200) and chrome (800) are over 500
+            Dim all = a.TakeOverLimit(500, t0, 6)
+            Assert.Contains(all, Function(k) k.Key = "steam.exe")
+        End Sub
+
+        <Fact>
         Public Sub Alerts_OncePerCooldown()
             Dim a As New AlertTracker()
             Dim t0 = New DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc).Ticks

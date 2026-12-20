@@ -268,7 +268,8 @@ Namespace DiskSentry
             ' a disk got more than the daily limit today
             Dim limit As Long = CLng(_state.Settings.AlertDiskGbPerDay * Advisor.GB)
             Dim today = _state.History.LoadDay(WriteHistoryStore.DayKey(DateTime.Now))
-            For Each g In today.Entries.Where(Function(x) Not IsHiddenApp(x.App)).GroupBy(Function(x) x.Disk)
+            Dim filter = _state.AlertFilter()
+            For Each g In today.Entries.Where(Function(x) filter.Allows(x.App, x.Disk)).GroupBy(Function(x) x.Disk)
                 Dim sum = g.Sum(Function(x) x.Written)
                 Dim key = today.Day & "|" & g.Key
                 If sum >= limit AndAlso _diskDayAlerted.Add(key) Then
@@ -281,7 +282,7 @@ Namespace DiskSentry
         Private Sub OnAlertTick()
             If Not _state.Settings.AlertsEnabled Then Return
             Dim limit As Long = CLng(_state.Settings.AlertAppGbPerHour * Advisor.GB)
-            Dim hits = _state.Alerts.TakeOverLimit(limit, DateTime.UtcNow.Ticks, 6).Where(Function(h) Not IsHiddenApp(h.Key)).ToList()
+            Dim hits = _state.Alerts.TakeOverLimit(limit, DateTime.UtcNow.Ticks, 6, _state.AlertFilter())
             If hits.Count > 0 Then
                 Dim h = hits(0)
                 Dim note = AppKnowledge.Find(h.Key)
@@ -293,10 +294,6 @@ Namespace DiskSentry
 
         Private _pendingPage As Integer = -1
 
-        ''' <summary>Windows' own writes (System) never count for the write alerts, whatever "Hide System" is set to.</summary>
-        Private Shared Function IsHiddenApp(app As String) As Boolean
-            Return app = "System" OrElse app = "System Idle"
-        End Function
 
         Private Async Function OnDiskTickAsync() As Task
             ' temperature every 10 minutes (Windows' counters, cheap); everything, with smartctl, every 6 hours or after midnight

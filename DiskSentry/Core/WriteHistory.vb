@@ -186,20 +186,45 @@ Namespace DiskSentry
         End Sub
     End Class
 
-    ''' <summary>Rolling one-hour write totals per app, for the tray alerts.</summary>
+    ''' <summary>Which programs and disks may raise write alerts. System (Windows' own writes) never does.</summary>
+    Public Class AlertFilter
+        Public Property IgnoredApps As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        Public Property IgnoredDisks As New HashSet(Of Integer)
+
+        Public Shared Function IsSystem(app As String) As Boolean
+            Return String.Equals(app, "System", StringComparison.OrdinalIgnoreCase) OrElse String.Equals(app, "System Idle", StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        Public Function Allows(app As String, disk As Integer) As Boolean
+            If String.IsNullOrEmpty(app) OrElse IsSystem(app) Then Return False
+            If IgnoredApps.Contains(app) Then Return False
+            If disk >= 0 AndAlso IgnoredDisks.Contains(disk) Then Return False
+            Return True
+        End Function
+    End Class
+
+    ''' <summary>Rolling one-hour write totals per app and disk, for the tray alerts.</summary>
     Public Class AlertTracker
         Private ReadOnly _lock As New Object()
+        ' key: app|disk -> minute -> bytes
         Private ReadOnly _minutes As New Dictionary(Of String, Dictionary(Of Long, Long))(StringComparer.OrdinalIgnoreCase)
         Private ReadOnly _lastAlert As New Dictionary(Of String, Long)(StringComparer.OrdinalIgnoreCase)
 
-        Public Sub Add(app As String, bytes As Long, utcTicks As Long)
+        Private Shared Sub SplitKey(key As String, ByRef app As String, ByRef disk As Integer)
+            Dim i As Integer = key.LastIndexOf("|"c)
+            app = key.Substring(0, i)
+            disk = Integer.Parse(key.Substring(i + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture)
+        End Sub
+
+        Public Sub Add(app As String, bytes As Long, utcTicks As Long, Optional disk As Integer = -1)
             If bytes <= 0 OrElse String.IsNullOrEmpty(app) Then Return
             Dim minute As Long = utcTicks \ TimeSpan.TicksPerMinute
+            Dim key As String = app & "|" & disk.ToString(CultureInfo.InvariantCulture)
             SyncLock _lock
                 Dim m As Dictionary(Of Long, Long) = Nothing
-                If Not _minutes.TryGetValue(app, m) Then
+                If Not _minutes.TryGetValue(key, m) Then
                     m = New Dictionary(Of Long, Long)
-                    _minutes(app) = m
+                    _minutes(key) = m
                 End If
                 Dim cur As Long = 0
                 m.TryGetValue(minute, cur)
@@ -207,33 +232,53 @@ Namespace DiskSentry
             End SyncLock
         End Sub
 
-        Public Function LastHour(app As String, nowUtcTicks As Long) As Long
+        ''' <summary>Bytes the app wrote in the last hour (all disks, or only those the filter allows).</summary>
+        Public Function LastHour(app As String, nowUtcTicks As Long, Optional filter As AlertFilter = Nothing) As Long
             Dim since As Long = nowUtcTicks \ TimeSpan.TicksPerMinute - 59
+            Dim sum As Long = 0
             SyncLock _lock
-                Dim m As Dictionary(Of Long, Long) = Nothing
-                If Not _minutes.TryGetValue(app, m) Then Return 0
-                Return m.Where(Function(kv) kv.Key >= since).Sum(Function(kv) kv.Value)
+                For Each kv In _minutes
+                    Dim a As String = "", d As Integer
+                    SplitKey(kv.Key, a, d)
+                    If Not String.Equals(a, app, StringComparison.OrdinalIgnoreCase) Then Continue For
+                    If filter IsNot Nothing AndAlso Not filter.Allows(a, d) Then Continue For
+                    sum += kv.Value.Where(Function(x) x.Key >= since).Sum(Function(x) x.Value)
+                Next
             End SyncLock
+            Return sum
         End Function
 
-        ''' <summary>Apps that wrote more than limit in the last hour and weren't reported in the last cooldownHours. Marks them as reported.</summary>
-        Public Function TakeOverLimit(limit As Long, nowUtcTicks As Long, cooldownHours As Integer) As List(Of KeyValuePair(Of String, Long))
+        ''' <summary>
+        ''' Apps that wrote more than limit in the last hour (counting only the apps and disks the filter allows) and
+        ''' weren't reported in the last cooldownHours. Marks them as reported.
+        ''' </summary>
+        Public Function TakeOverLimit(limit As Long, nowUtcTicks As Long, cooldownHours As Integer, Optional filter As AlertFilter = Nothing) As List(Of KeyValuePair(Of String, Long))
             Dim res As New List(Of KeyValuePair(Of String, Long))
             If limit <= 0 Then Return res
             Dim since As Long = nowUtcTicks \ TimeSpan.TicksPerMinute - 59
             SyncLock _lock
+                Dim perApp As New Dictionary(Of String, Long)(StringComparer.OrdinalIgnoreCase)
                 For Each kv In _minutes.ToList()
-                    ' forget minutes older than an hour
                     For Each old In kv.Value.Keys.Where(Function(k) k < since).ToList()
                         kv.Value.Remove(old)
                     Next
-                    If kv.Value.Count = 0 Then _minutes.Remove(kv.Key) : Continue For
-                    Dim sum As Long = kv.Value.Values.Sum()
-                    If sum < limit Then Continue For
+                    If kv.Value.Count = 0 Then
+                        _minutes.Remove(kv.Key)
+                        Continue For
+                    End If
+                    Dim a As String = "", d As Integer
+                    SplitKey(kv.Key, a, d)
+                    If filter IsNot Nothing AndAlso Not filter.Allows(a, d) Then Continue For
+                    Dim cur As Long = 0
+                    perApp.TryGetValue(a, cur)
+                    perApp(a) = cur + kv.Value.Values.Sum()
+                Next
+                For Each kv In perApp
+                    If kv.Value < limit Then Continue For
                     Dim last As Long = 0
                     If _lastAlert.TryGetValue(kv.Key, last) AndAlso nowUtcTicks - last < cooldownHours * TimeSpan.TicksPerHour Then Continue For
                     _lastAlert(kv.Key) = nowUtcTicks
-                    res.Add(New KeyValuePair(Of String, Long)(kv.Key, sum))
+                    res.Add(New KeyValuePair(Of String, Long)(kv.Key, kv.Value))
                 Next
             End SyncLock
             Return res.OrderByDescending(Function(x) x.Value).ToList()

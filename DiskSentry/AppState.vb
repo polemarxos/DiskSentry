@@ -90,6 +90,18 @@ Namespace DiskSentry
             Return "Disk " & n & If(d.Volumes.Count > 0, " (" & String.Join(" ", d.Volumes) & ")", "")
         End Function
 
+        ''' <summary>The programs and disks the user excluded from write alerts (disks are kept by serial, so new drive letters don't matter).</summary>
+        Public Function AlertFilter() As AlertFilter
+            Dim f As New AlertFilter()
+            For Each a In Settings.AlertIgnoreApps
+                f.IgnoredApps.Add(a)
+            Next
+            For Each d In Disks
+                If Settings.AlertIgnoreDisks.Contains(d.Key, StringComparer.OrdinalIgnoreCase) Then f.IgnoredDisks.Add(d.Number)
+            Next
+            Return f
+        End Function
+
         Public Function Forecast(d As DiskInfo) As WearForecast
             Dim days = History.Days(DateTime.Today.AddDays(-29), DateTime.Today)
             Return WearPredictor.Forecast(d, Wear.ForDisk(d.Key), Settings.RatedTbwBytes(d.Key), WriteHistoryStore.AveragePerDay(days, d.Number), DateTime.Today)
