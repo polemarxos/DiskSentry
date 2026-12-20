@@ -293,9 +293,9 @@ Namespace DiskSentry
 
         Private _pendingPage As Integer = -1
 
-        ''' <summary>With "Hide System" on, Windows' own writes don't count for the write alerts either.</summary>
-        Private Function IsHiddenApp(app As String) As Boolean
-            Return _state.Settings.HideSystem AndAlso (app = "System" OrElse app = "System Idle")
+        ''' <summary>Windows' own writes (System) never count for the write alerts, whatever "Hide System" is set to.</summary>
+        Private Shared Function IsHiddenApp(app As String) As Boolean
+            Return app = "System" OrElse app = "System Idle"
         End Function
 
         Private Async Function OnDiskTickAsync() As Task

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- System's writes never trigger the tray alerts now, whether "Hide System" is ticked or not.
+
 ## 1.2.1
 
 - With "Hide System" on, System's writes also don't trigger the tray alerts (a program writing too much in an hour, a disk getting too much in a day).
