@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- New installer, `DiskSentry-Setup-1.3.1.exe`: puts DiskSentry in its own folder (only for you, no administrator needed for the install), with a Start menu entry and an uninstaller. The zip is still there; both update themselves.
+
 ## 1.3.0
 
 - Alerts: choose which disks get write alerts (Settings > Alerts, untick a disk) and keep a list of programs that never alert, for example your browser.

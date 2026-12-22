@@ -43,7 +43,7 @@ smartctl adds the exact units and names every maker uses, the self-test log and 
 
 ## Download
 
-Get `DiskSentry-win-x64.zip` from [Releases](https://github.com/polemarxos/DiskSentry/releases), unzip and run `DiskSentry.exe`. It is standalone (no .NET install needed) and needs administrator rights (to read the disks and the kernel trace).
+Get `DiskSentry-Setup-x.y.z.exe` (installer: own folder, Start menu entry, uninstall from Windows Settings) or `DiskSentry-win-x64.zip` (portable: unzip it into a folder of its own). The zip: from [Releases](https://github.com/polemarxos/DiskSentry/releases), unzip and run `DiskSentry.exe`. It is standalone (no .NET install needed) and needs administrator rights (to read the disks and the kernel trace).
 
 ## Data
 

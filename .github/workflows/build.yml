@@ -81,6 +81,20 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path publish/* -DestinationPath DiskSentry-win-x64.zip
 
+      # Installer: the same standalone exe in its own folder (only for the user by default, no admin).
+      # Installed copies update themselves with DiskSentry-win-x64.zip, like the portable copy.
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          New-Item -ItemType Directory -Force setupsrc | Out-Null
+          Copy-Item publish/* setupsrc/ -Recurse
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$v" "/DSourceDir=$PWD\setupsrc" "/O$PWD" installer/DiskSentry.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Get-ChildItem *.exe, *.zip | Format-Table Name, Length
+
       # the in-app updater only installs a download whose SHA-256 matches this file
       - name: Checksums
         shell: pwsh
@@ -106,6 +120,7 @@ jobs:
           path: |
             DiskSentry-win-x64.zip
             SHA256SUMS.txt
+            DiskSentry-Setup-*.exe
 
   # Releases happen by themselves: when a push to main carries a <Version> that has no release yet,
   # a release with that version is created. Pushes that keep the same version only build.
@@ -145,7 +160,7 @@ jobs:
         run: |
           awk -v v="$V" '/^## /{ if (found) exit; if ($2 == v) { found = 1; next } } found' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "- Bug fixes and improvements" > notes.md
-          printf '\n---\n\n**Download:** `DiskSentry-win-x64.zip` - unzip and run `DiskSentry.exe` (standalone, no .NET needed, Windows 10/11 x64).\n' >> notes.md
+          printf '\n---\n\n**Download:** `DiskSentry-Setup-<version>.exe` (installer, recommended) or `DiskSentry-win-x64.zip` - unzip and run `DiskSentry.exe` (standalone, no .NET needed, Windows 10/11 x64).\n' >> notes.md
           cat notes.md
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -178,6 +193,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/DiskSentry-win-x64.zip
+            dist/DiskSentry-Setup-*.exe
             dist/SHA256SUMS.txt
           body_path: notes.md
 
