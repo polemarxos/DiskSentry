@@ -24,7 +24,7 @@
     <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.*" GeneratePathProperty="true" />
     <!-- Windows storage API (MSFT_PhysicalDisk, reliability counters), page file, volumes -->
     <PackageReference Include="System.Management" Version="10.*" />
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.*" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.*" />
   </ItemGroup>
 
   <!--
