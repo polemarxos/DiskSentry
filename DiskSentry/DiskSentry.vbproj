@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <!-- ETW kernel disk/file tracing: who writes to which disk -->
-    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.*" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.*" GeneratePathProperty="true" />
     <!-- Windows storage API (MSFT_PhysicalDisk, reliability counters), page file, volumes -->
     <PackageReference Include="System.Management" Version="10.*" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.*" />
