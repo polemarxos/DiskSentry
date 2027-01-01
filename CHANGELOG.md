@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- Fixed: programs that only read many files (for example a disk cleaner analyzing folders) could show gigabytes of writes. Windows' own file system writes ($LogFile, $Mft, page file) are now always counted as System, and Windows' delayed cache writes are credited to a program only within 90 seconds of its own write and only while it is running.
+
 ## 1.3.1
 
 - New installer, `DiskSentry-Setup-1.3.1.exe`: puts DiskSentry in its own folder (only for you, no administrator needed for the install), with a Start menu entry and an uninstaller. The zip is still there; both update themselves.

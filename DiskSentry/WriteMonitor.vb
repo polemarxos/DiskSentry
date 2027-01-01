@@ -18,7 +18,6 @@ Namespace DiskSentry
         Implements IDisposable
 
         Public Const SessionName As String = "DiskSentry-Monitor"
-        Private Const MaxFiles As Integer = 200000
 
         Private ReadOnly _live As IoAggregator
         Private ReadOnly _ledger As WriteLedger
@@ -26,7 +25,7 @@ Namespace DiskSentry
         Private _session As TraceEventSession
         Private _thread As Thread
         Private ReadOnly _names As New ConcurrentDictionary(Of Integer, String)
-        Private ReadOnly _lastWriter As New ConcurrentDictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+        Private ReadOnly _cache As New CacheAttribution()
         Private _events As Long
         Private _cacheCredited As Long
 
@@ -82,6 +81,7 @@ Namespace DiskSentry
                 AddHandler k.FileIOWrite, AddressOf OnFileWrite
                 AddHandler k.ProcessStart, Sub(d As ProcessTraceData) SeenProcess(d)
                 AddHandler k.ProcessDCStart, Sub(d As ProcessTraceData) SeenProcess(d)
+                AddHandler k.ProcessStop, Sub(d As ProcessTraceData) _cache.ProcessExited(d.ProcessID)
 
                 Dim s = _session
                 _thread = New Thread(Sub()
@@ -109,6 +109,7 @@ Namespace DiskSentry
         Private Sub SeenProcess(d As ProcessTraceData)
             Dim n = ProcessFile(d.ImageFileName)
             _names(d.ProcessID) = n
+            _cache.ProcessStarted(d.ProcessID)
             Programs.Seen(d.ProcessID, n, d.CommandLine)
         End Sub
 
@@ -142,12 +143,7 @@ Namespace DiskSentry
         End Function
 
         Private Sub OnFileWrite(d As FileIOReadWriteTraceData)
-            Dim pid As Integer = d.ProcessID
-            If pid <= 4 Then Return
-            Dim f As String = d.FileName
-            If String.IsNullOrEmpty(f) Then Return
-            If _lastWriter.Count > MaxFiles Then _lastWriter.Clear()
-            _lastWriter(f) = pid
+            _cache.Record(d.FileName, d.ProcessID, d.TimeStamp.ToUniversalTime().Ticks)
         End Sub
 
         Private Sub OnDisk(d As DiskIOTraceData, isWrite As Boolean)
@@ -156,17 +152,23 @@ Namespace DiskSentry
             If pid < 0 Then pid = 4
             Dim file As String = d.FileName
             Dim size As Long = d.TransferSize
-            ' a cache flush by Windows: credit it to the program that wrote the file, when it is still running
-            If isWrite AndAlso pid = 4 AndAlso Not String.IsNullOrEmpty(file) Then
-                Dim owner As Integer
-                If _lastWriter.TryGetValue(file, owner) AndAlso _names.ContainsKey(owner) Then
-                    pid = owner
-                    Interlocked.Add(_cacheCredited, size)
+            Dim ticks As Long = d.TimeStamp.ToUniversalTime().Ticks
+            If isWrite Then
+                If CacheAttribution.IsSystemFile(file) Then
+                    ' file system bookkeeping ($LogFile, $Mft...) and the page file: Windows' own writes, even when
+                    ' the thread of some program happened to trigger them
+                    pid = 4
+                ElseIf pid = 4 Then
+                    ' a cache flush by Windows: credit it to the program that just wrote the file, while it runs
+                    Dim owner As Integer = _cache.Owner(file, ticks)
+                    If owner > 4 Then
+                        pid = owner
+                        Interlocked.Add(_cacheCredited, size)
+                    End If
                 End If
             End If
             Dim name As String = NameOf_(pid, If(pid = d.ProcessID, d.ProcessName, ""))
             If String.IsNullOrEmpty(file) Then file = "(disk " & d.DiskNumber & ", no file name)"
-            Dim ticks As Long = d.TimeStamp.ToUniversalTime().Ticks
             _live.Add(pid, name, file, isWrite, size, ticks, d.ElapsedTimeMSec)
             _ledger.Add(name, If(pid > 4, Programs.PathOf(pid), ""), d.DiskNumber, isWrite, size)
             If isWrite Then
